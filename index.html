@@ -114,6 +114,14 @@ canvas{touch-action:none}
 </style><style>
 #surpriseText{font-family:Nunito,system-ui,sans-serif!important;font-size:clamp(24px,6vw,60px)!important;font-weight:900!important;line-height:1.35!important;white-space:normal!important;background:transparent!important;box-shadow:none!important;transition:opacity .4s ease!important;transform:none!important}
 #surprise.words #surpriseText.switching{opacity:0}
+</style><style>
+#rotateHint{position:absolute;left:50%;top:24%;transform:translateX(-50%);display:none;width:95px;height:80px;pointer-events:none;color:#fff8ee}
+#surprise.rotateHint #rotateHint{display:block}
+#rotateHint .phoneShape{position:absolute;left:28px;top:5px;width:35px;height:59px;border:4px solid #fff8ee;border-radius:8px;box-shadow:0 0 12px #ffffff35;animation:turnPhone 2.4s ease-in-out infinite}
+#rotateHint .phoneShape i{position:absolute;bottom:3px;left:12px;width:4px;height:4px;border-radius:50%;background:#fff8ee}
+#rotateHint span{position:absolute;right:0;top:10px;font:700 32px system-ui}
+@keyframes turnPhone{0%,15%{transform:rotate(0)}50%,75%{transform:rotate(90deg)}100%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){#rotateHint .phoneShape{animation:none}}
 </style></head><body>
 <div id="top"><h2 id="title"></h2><div id="hint"></div></div>
 <button id="sound" title="Sesi aç/kapat">🔊</button>
@@ -130,6 +138,7 @@ canvas{touch-action:none}
 <div class="screen" id="start"><h1>Sana bir<br>sürprizim var</h1><p>Özel bir pasta hazırlayacağız 🎁</p><button id="go">Devam et</button></div>
 <div class="screen hide" id="turn"><div id="phone"></div><h2>Ekranı yatay hale getir</h2><div>Dönmüyorsa otomatik döndürme kilidini kapat.</div></div>
 <div id="surprise" class="hide" role="dialog" aria-label="Sürpriz video">
+  <div id="rotateHint" aria-hidden="true"><div class="phoneShape"><i></i></div><span>↻</span></div>
   <div id="surpriseText">Bir yere kaybolma</div>
   <video id="surpriseVideo" playsinline controls preload="metadata" ></video>
   <div id="videoActions"><button id="enableVideoSound" class="hide">🔊 Sesi aç</button><button id="closeVideo" class="hide">↻ Tekrar yap</button></div>
@@ -172,12 +181,13 @@ function initAudio(){
   const len=Math.floor(AC.sampleRate*1.5);noiseBuf=AC.createBuffer(1,len,AC.sampleRate);
   const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
 }
+let soundScale=1;
 function tone(f,at=0,dur=.3,type='sine',vol=.18,slide=0){
   if(!AC||muted)return;
   const t=AC.currentTime+at,o=AC.createOscillator(),v=AC.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);
   if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+dur);
-  v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(vol,t+Math.min(.02,dur*.2));
+  v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(vol*soundScale,t+Math.min(.02,dur*.2));
   v.gain.exponentialRampToValueAtTime(.0001,t+dur);
   o.connect(v).connect(master);o.start(t);o.stop(t+dur+.03);
 }
@@ -301,7 +311,7 @@ function buildTiers(){
     slots.push({x:450+px*k,y:top.y-top.h+py*k});
   }
   candles=Array.from({length:cnt},(_,i)=>{
-    const row=Math.floor(i/4),col=i%4, x=414+col*24-(row?12:0),y=426+row*9;
+    const row=Math.floor(i/4),col=i%4, x=399+col*34-(row?17:0),y=426+row*9;
     return{x,y,slot:-1,c:CAND[i%CAND.length],drop:0,rackX:x,rackY:y};
   });
 }
@@ -389,7 +399,7 @@ async function playOriginal(){
   clearInterval(birthdayLoop);birthdayLoop=0;
   if(master&&AC)master.gain.setTargetAtTime(0,AC.currentTime,.35);
   const box=$('surprise'),v=$('surpriseVideo'),msg=$('surpriseText');
-  box.classList.remove('words','playing');msg.textContent='';
+  box.classList.remove('words','playing','rotateHint');msg.textContent='';
   box.classList.add('blackout');
   await new Promise(resolve=>setTimeout(resolve,1000));
   if(!surpriseShown)return;
@@ -398,7 +408,7 @@ async function playOriginal(){
     if(!surpriseShown)return;
     if(!matchMedia('(orientation: landscape)').matches){
       waitingVideo=true;box.classList.remove('blackout');box.classList.add('words');
-      msg.textContent='Sürprizi görmek için telefonu yana çevir';return;
+      msg.textContent='Ekranı yatay hâle getir ve tam ekrana al';return;
     }
     box.classList.remove('blackout','words');box.classList.add('playing');
     v.controls=true;v.muted=false;v.playsInline=true;v.setAttribute('playsinline','');
@@ -423,7 +433,7 @@ function beginSurprise(){
   surpriseTimers.push(setTimeout(()=>{
     if(!surpriseShown)return;
     const msg=$('surpriseText');msg.classList.add('switching');
-    surpriseTimers.push(setTimeout(()=>{if(!surpriseShown)return;msg.textContent='Sürprizi görmek için telefonu yana çevir';msg.classList.remove('switching')},450));
+    surpriseTimers.push(setTimeout(()=>{if(!surpriseShown)return;msg.textContent='Ekranı yatay hâle getir ve tam ekrana al';box.classList.add('rotateHint');msg.classList.remove('switching')},450));
   },2200));
   surpriseTimers.push(setTimeout(()=>{waitingVideo=true;checkVideoOrientation()},5200));
 }
@@ -448,7 +458,7 @@ function set(n){
   if(n==0||n==2||n==3)drawTools();
   if(n==5){document.body.classList.add('dark');setTimeout(()=>{if(step==5)set(6)},3200)}
   if(n==7){
-    document.body.classList.remove('dark');cannons();makeBalloons();chime(.05);startBirthdayLoop();surpriseTimers.push(setTimeout(beginSurprise,4000));
+    document.body.classList.remove('dark');cannons();makeBalloons();soundScale=.45;chime(.05);soundScale=1;startBirthdayLoop();surpriseTimers.push(setTimeout(beginSurprise,4000));
   }
   setTimeout(fit,0);
 }
@@ -791,14 +801,14 @@ function topping(d,now){
 }
 function candleBowl(front=false){
   if(front){
-    g.fillStyle='#b76680';g.beginPath();g.ellipse(450,428,65,13,0,0,Math.PI);
-    g.quadraticCurveTo(450,457,385,428);g.closePath();g.fill();
-    g.strokeStyle='#f7c1d0';g.lineWidth=3;g.beginPath();g.ellipse(450,428,65,13,0,0,Math.PI);g.stroke();
+    g.fillStyle='#b76680';g.beginPath();g.ellipse(450,428,91,15,0,0,Math.PI);
+    g.quadraticCurveTo(450,459,359,428);g.closePath();g.fill();
+    g.strokeStyle='#f7c1d0';g.lineWidth=3;g.beginPath();g.ellipse(450,428,91,15,0,0,Math.PI);g.stroke();
     return;
   }
-  el(450,446,69,9,'rgba(65,35,45,.18)');
-  el(450,428,65,14,'#b76680');el(450,426,60,11,'#743d59');
-  el(450,424,53,8,'#91516b');
+  el(450,446,95,9,'rgba(65,35,45,.18)');
+  el(450,428,91,16,'#b76680');el(450,426,85,13,'#743d59');
+  el(450,424,77,10,'#91516b');
 }
 function candle(c,i,now){
   const targetLift=drag&&drag.c===c?18:0;
@@ -903,13 +913,13 @@ function draw(now){
   if(hold&&step==1){
     build=Math.min(1,build+dt/3);
     if(Math.random()<dt*16)parts.push({x:360+Math.random()*180,y:310,vx:(Math.random()-.5)*18,vy:-30-Math.random()*25,g:0,life:1.2,max:1.2,kind:'steam',s:5+Math.random()*5});
-    if(now-bakeSfx>700){bakeSfx=now;tone(180+Math.random()*60,0,.18,'triangle',.04,1.3)}
-    if(build==1){sfx('ding');chime(.15);set(2)}
+
+    if(build==1){soundScale=.35;sfx('ding');chime(.15);soundScale=1;set(2)}
   }
   if(hold&&step==2){
     frost=Math.min(1,frost+dt/2.5);
     if(Math.random()<dt*24)parts.push({x:450+(Math.random()-.5)*40,y:T[tiers-1].y-T[tiers-1].h+10,vx:(Math.random()-.5)*90,vy:-30-Math.random()*80,g:260,life:.6,max:.6,kind:'burst',c:color,s:2+Math.random()*2});
-    if(frost==1){chime();set(3)}
+    if(frost==1){soundScale=.45;chime();soundScale=1;set(3)}
   }
   if(step==5&&now-stepT>litCount*420+350&&litCount<candles.length){
     const c=candles[litCount];sfx('light');burst(c.x,c.y-60,'#ffd166',6);litCount++;
