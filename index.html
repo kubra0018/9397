@@ -151,7 +151,7 @@ const TXT=[['Kalıp seç','Pastanın kalıbını seç, sonra başla'],
  ['Pastayı pişir','Katlar kabarana kadar basılı tut'],
  ['Kremayı dök','Rengini ve akışını seç, sonra basılı tut'],
  ['Süsle','Süsünü seç, pastanın istediğin yerine dokun'],
- ['Mumları yerleştir','Mumları beyaz işaretlerin üstüne sürükle'],
+ ['Mumları yerleştir','Mumları kaptan alıp beyaz işaretlere sürükle'],
  ['Mumlar yanıyor','Işıklar yavaşça söndü…'],
  ['Bir dilek tut','Üflemek için 3 saniye basılı tut'],
  ['','']];
@@ -301,7 +301,7 @@ function buildTiers(){
     slots.push({x:450+px*k,y:top.y-top.h+py*k});
   }
   candles=Array.from({length:cnt},(_,i)=>{
-    const left=i%2===0,row=Math.floor(i/2),x=left?210:690,y=200+row*64;
+    const row=Math.floor(i/4),col=i%4, x=414+col*24-(row?12:0),y=426+row*9;
     return{x,y,slot:-1,c:CAND[i%CAND.length],drop:0,rackX:x,rackY:y};
   });
 }
@@ -366,7 +366,16 @@ function loadOriginal(){
 function warmVideo(){
   loadOriginal().catch(()=>{});
 }
+function stopBirthdayLoop(){clearInterval(birthdayLoop);birthdayLoop=0}
+function startBirthdayLoop(){
+  stopBirthdayLoop();
+  if(master&&AC)master.gain.setTargetAtTime(muted?0:.8,AC.currentTime,.08);
+  birthdaySong();
+  birthdayLoop=setInterval(()=>{if(step===7&&!videoStarted){if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});birthdaySong()}else stopBirthdayLoop()},13000);
+}
+let videoStarted=false;
 function clearSurprise(){
+  videoStarted=false;
   clearInterval(birthdayLoop);birthdayLoop=0;
   surpriseTimers.forEach(clearTimeout);surpriseTimers=[];surpriseShown=false;waitingVideo=false;
   const box=$('surprise'),v=$('surpriseVideo');v.pause();
@@ -376,7 +385,7 @@ function clearSurprise(){
 }
 async function playOriginal(){
   if(!waitingVideo||!matchMedia('(orientation: landscape)').matches)return;
-  waitingVideo=false;
+  waitingVideo=false;videoStarted=true;
   clearInterval(birthdayLoop);birthdayLoop=0;
   if(master&&AC)master.gain.setTargetAtTime(0,AC.currentTime,.35);
   const box=$('surprise'),v=$('surpriseVideo'),msg=$('surpriseText');
@@ -389,7 +398,7 @@ async function playOriginal(){
     if(!surpriseShown)return;
     if(!matchMedia('(orientation: landscape)').matches){
       waitingVideo=true;box.classList.remove('blackout');box.classList.add('words');
-      msg.textContent='Yatay çevir ve tam ekrana al';return;
+      msg.textContent='Sürprizi görmek için telefonu yana çevir';return;
     }
     box.classList.remove('blackout','words');box.classList.add('playing');
     v.controls=true;v.muted=false;v.playsInline=true;v.setAttribute('playsinline','');
@@ -409,17 +418,12 @@ function beginSurprise(){
   surpriseShown=true;
   const box=$('surprise');box.className='';
   $('surpriseText').textContent='Bir yere kaybolma';
-  surpriseTimers.push(setTimeout(()=>{
-    if(surpriseShown&&waitingVideo){
-      birthdaySong();birthdayLoop=setInterval(()=>{if(surpriseShown&&waitingVideo)birthdaySong();else{clearInterval(birthdayLoop);birthdayLoop=0}},13000);
-    }
-  },9000));
   requestAnimationFrame(()=>box.classList.add('show'));
   surpriseTimers.push(setTimeout(()=>box.classList.add('words'),250));
   surpriseTimers.push(setTimeout(()=>{
     if(!surpriseShown)return;
     const msg=$('surpriseText');msg.classList.add('switching');
-    surpriseTimers.push(setTimeout(()=>{if(!surpriseShown)return;msg.textContent='Yatay çevir ve tam ekrana al';msg.classList.remove('switching')},450));
+    surpriseTimers.push(setTimeout(()=>{if(!surpriseShown)return;msg.textContent='Sürprizi görmek için telefonu yana çevir';msg.classList.remove('switching')},450));
   },2200));
   surpriseTimers.push(setTimeout(()=>{waitingVideo=true;checkVideoOrientation()},5200));
 }
@@ -444,7 +448,7 @@ function set(n){
   if(n==0||n==2||n==3)drawTools();
   if(n==5){document.body.classList.add('dark');setTimeout(()=>{if(step==5)set(6)},3200)}
   if(n==7){
-    document.body.classList.remove('dark');cannons();makeBalloons();chime(.05);birthdaySong();surpriseTimers.push(setTimeout(beginSurprise,4000));
+    document.body.classList.remove('dark');cannons();makeBalloons();chime(.05);startBirthdayLoop();surpriseTimers.push(setTimeout(beginSurprise,4000));
   }
   setTimeout(fit,0);
 }
@@ -785,8 +789,19 @@ function topping(d,now){
   if([...d.k].length<3){g.font='23px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(d.k,0,0)}
   g.restore();
 }
+function candleBowl(front=false){
+  if(front){
+    g.fillStyle='#b76680';g.beginPath();g.ellipse(450,428,65,13,0,0,Math.PI);
+    g.quadraticCurveTo(450,457,385,428);g.closePath();g.fill();
+    g.strokeStyle='#f7c1d0';g.lineWidth=3;g.beginPath();g.ellipse(450,428,65,13,0,0,Math.PI);g.stroke();
+    return;
+  }
+  el(450,446,69,9,'rgba(65,35,45,.18)');
+  el(450,428,65,14,'#b76680');el(450,426,60,11,'#743d59');
+  el(450,424,53,8,'#91516b');
+}
 function candle(c,i,now){
-  const b=0;
+  const b=drag&&drag.c===c?12:0;
   const sc=c.slot<0?.82:1,sink=c.slot<0?0:12,x=c.x,y=c.y-b+sink;
   if(sink)el(c.x,c.y,9,4,'rgba(60,25,20,.35)');
   g.save();if(sink){g.beginPath();g.rect(x-20,c.y-b-100,40,100);g.clip()}g.translate(x,y);g.scale(sc,sc);
@@ -922,7 +937,9 @@ function draw(now){
   if(step!=7)decor.forEach(d=>topping(d,now));
   if(dim>.01){g.fillStyle=`rgba(18,10,30,${dim*.52})`;g.fillRect(-OX/S,-OY/(S*stretch),cv.width/S,cv.height/(S*stretch))}
   if(step==4)slots.forEach((s,i)=>{if(!candles.some(c=>c.slot==i)){const r=1+Math.sin(now/220)*.16;el(s.x,s.y,14*r,6*r,'rgba(255,255,255,.85)');g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.5;g.stroke()}});
+  if(step===4)candleBowl();
   if(step>=4&&step!=7)[...candles].sort((a,b)=>a.y-b.y).forEach(c=>candle(c,candles.indexOf(c),now));
+  if(step===4)candleBowl(true);
   drawParts(dt,now);
   if(step==7)drawConf(dt,now);
   ring(now);
