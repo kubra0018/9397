@@ -83,6 +83,15 @@ html.expanded body{position:fixed;inset:0}
 #surprise.blackout #surpriseText,#surprise.blackout video{opacity:0!important}
 #surprise.playing video{pointer-events:auto;touch-action:manipulation}
 #surprise{touch-action:manipulation}
+</style><style>
+#sound{display:none!important}
+body{touch-action:manipulation}
+canvas{touch-action:none}
+#surpriseVideo{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation}
+#surpriseText{z-index:2;pointer-events:none;white-space:pre-line;font-weight:900;text-shadow:0 2px 4px #000,0 0 16px #0009}
+#top{background:transparent;color:#4a2c2a;text-shadow:0 1px 0 #fff,0 2px 8px #ffffffb0}
+#top h2{font-family:Chewy,cursive;font-weight:400;letter-spacing:.015em}
+#hint{font-family:Nunito,system-ui,sans-serif;font-weight:900;opacity:1;color:#54343c}
 </style></head><body>
 <div id="top"><h2 id="title"></h2><div id="hint"></div></div>
 <button id="sound" title="Sesi aç/kapat">🔊</button>
@@ -357,10 +366,9 @@ async function playOriginal(){
       msg.textContent='Bir yere kaybolma\nTelefonunu yan çevir';return;
     }
     box.classList.remove('blackout','words');box.classList.add('playing');
-    v.controls=true;v.muted=false;v.playsInline=true;
-    try{await v.play()}catch(e){v.muted=true;await v.play()}
-    const full=v.requestFullscreen||v.webkitRequestFullscreen;
-    if(full){try{const p=full.call(v);if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+    v.controls=true;v.muted=false;v.playsInline=true;v.setAttribute('playsinline','');
+    try{await v.play()}catch(e){v.muted=true;try{await v.play()}catch(e){v.controls=true;v.focus()}}
+    // Keep native video controls available for touch and replay.
   }catch(e){
     box.classList.remove('blackout');box.classList.add('words');
     msg.textContent='Video yüklenemedi. Yeniden denemek için dokun.';
