@@ -464,7 +464,7 @@ function set(n){
   $('hint').textContent=TXT[n][1];
   if(n!=7&&n!=1&&n!=2)sfx('step');
   if(n==0||n==2||n==3)drawTools();
-  if(n==5){setTimeout(()=>{if(step==5)set(6)},3200)}
+  if(n==5){document.body.classList.add('dark');setTimeout(()=>{if(step==5)set(6)},3200)}
   if(n==7){
     document.body.classList.remove('dark');cannons();makeBalloons();soundScale=.45;chime(.05);soundScale=1;startBirthdayLoop();surpriseTimers.push(setTimeout(beginSurprise,4000));
   }
