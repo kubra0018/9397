@@ -102,6 +102,8 @@ canvas{touch-action:none}
 #top h2{font-family:Chewy,cursive}
 #hint{font-family:Nunito,system-ui,sans-serif}
 #surpriseText{background:#171019df;border-radius:18px;padding:16px 24px;color:#fff8ee;text-shadow:0 2px 5px #000}
+</style><style>
+#surpriseText{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:#fff8ee;text-shadow:0 2px 4px #000,0 0 12px #000a;white-space:pre-line}
 </style></head><body>
 <div id="top"><h2 id="title"></h2><div id="hint"></div></div>
 <button id="sound" title="Sesi aç/kapat">🔊</button>
@@ -399,7 +401,7 @@ function beginSurprise(){
   surpriseTimers.push(setTimeout(()=>box.classList.add('words'),250));
   surpriseTimers.push(setTimeout(()=>{
     if(!surpriseShown)return;
-    $('surpriseText').textContent='Telefonunu yatay çevir ve tam ekrana al';
+    $('surpriseText').textContent='Yatay çevir ve tam ekrana al';
   },2200));
   surpriseTimers.push(setTimeout(()=>{waitingVideo=true;checkVideoOrientation()},5200));
 }
