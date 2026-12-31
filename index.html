@@ -111,6 +111,9 @@ canvas{touch-action:none}
 #progressBadge{width:40px;height:40px;background:#fff8ee}
 #progressBadge svg{inset:2px;width:36px;height:36px}
 #progressBadge span{display:none}
+</style><style>
+#surpriseText{font-family:Nunito,system-ui,sans-serif!important;font-size:clamp(24px,6vw,60px)!important;font-weight:900!important;line-height:1.35!important;white-space:normal!important;background:transparent!important;box-shadow:none!important;transition:opacity .4s ease!important;transform:none!important}
+#surprise.words #surpriseText.switching{opacity:0}
 </style></head><body>
 <div id="top"><h2 id="title"></h2><div id="hint"></div></div>
 <button id="sound" title="Sesi aç/kapat">🔊</button>
@@ -336,7 +339,7 @@ function drawTools(){
     btn('✓ Tamam',()=>set(4),'go');
   }
 }
-let surpriseTimers=[],surpriseShown=false,videoReady=null,videoUrl=null,waitingVideo=false;
+let birthdayLoop=0,surpriseTimers=[],surpriseShown=false,videoReady=null,videoUrl=null,waitingVideo=false;
 function loadOriginal(){
   if(videoReady)return videoReady;
   videoReady=(async()=>{
@@ -364,6 +367,7 @@ function warmVideo(){
   loadOriginal().catch(()=>{});
 }
 function clearSurprise(){
+  clearInterval(birthdayLoop);birthdayLoop=0;
   surpriseTimers.forEach(clearTimeout);surpriseTimers=[];surpriseShown=false;waitingVideo=false;
   const box=$('surprise'),v=$('surpriseVideo');v.pause();
   if(v.readyState)v.currentTime=0;v.muted=false;
@@ -373,6 +377,8 @@ function clearSurprise(){
 async function playOriginal(){
   if(!waitingVideo||!matchMedia('(orientation: landscape)').matches)return;
   waitingVideo=false;
+  clearInterval(birthdayLoop);birthdayLoop=0;
+  if(master&&AC)master.gain.setTargetAtTime(0,AC.currentTime,.35);
   const box=$('surprise'),v=$('surpriseVideo'),msg=$('surpriseText');
   box.classList.remove('words','playing');msg.textContent='';
   box.classList.add('blackout');
@@ -383,7 +389,7 @@ async function playOriginal(){
     if(!surpriseShown)return;
     if(!matchMedia('(orientation: landscape)').matches){
       waitingVideo=true;box.classList.remove('blackout');box.classList.add('words');
-      msg.textContent='Bir yere kaybolma';return;
+      msg.textContent='Yatay çevir ve tam ekrana al';return;
     }
     box.classList.remove('blackout','words');box.classList.add('playing');
     v.controls=true;v.muted=false;v.playsInline=true;v.setAttribute('playsinline','');
@@ -403,12 +409,17 @@ function beginSurprise(){
   surpriseShown=true;
   const box=$('surprise');box.className='';
   $('surpriseText').textContent='Bir yere kaybolma';
-  if(master&&AC)master.gain.setTargetAtTime(0,AC.currentTime,.5);
+  surpriseTimers.push(setTimeout(()=>{
+    if(surpriseShown&&waitingVideo){
+      birthdaySong();birthdayLoop=setInterval(()=>{if(surpriseShown&&waitingVideo)birthdaySong();else{clearInterval(birthdayLoop);birthdayLoop=0}},13000);
+    }
+  },9000));
   requestAnimationFrame(()=>box.classList.add('show'));
   surpriseTimers.push(setTimeout(()=>box.classList.add('words'),250));
   surpriseTimers.push(setTimeout(()=>{
     if(!surpriseShown)return;
-    $('surpriseText').textContent='Yatay çevir ve tam ekrana al';
+    const msg=$('surpriseText');msg.classList.add('switching');
+    surpriseTimers.push(setTimeout(()=>{if(!surpriseShown)return;msg.textContent='Yatay çevir ve tam ekrana al';msg.classList.remove('switching')},450));
   },2200));
   surpriseTimers.push(setTimeout(()=>{waitingVideo=true;checkVideoOrientation()},5200));
 }
