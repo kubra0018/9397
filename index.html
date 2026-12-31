@@ -76,6 +76,13 @@ html.expanded body{position:fixed;inset:0}
  #surprise.playing #surpriseVideo{width:100%;height:100%;object-fit:contain}
  #fullScreenGame{top:8px;left:8px}
 }
+</style><style>
+#sound{display:none!important}
+#surpriseText{white-space:pre-line;line-height:1.5;padding:20px}
+#surprise.blackout{background:#000!important}
+#surprise.blackout #surpriseText,#surprise.blackout video{opacity:0!important}
+#surprise.playing video{pointer-events:auto;touch-action:manipulation}
+#surprise{touch-action:manipulation}
 </style></head><body>
 <div id="top"><h2 id="title"></h2><div id="hint"></div></div>
 <button id="sound" title="Sesi aç/kapat">🔊</button>
@@ -338,22 +345,26 @@ async function playOriginal(){
   if(!waitingVideo||!matchMedia('(orientation: landscape)').matches)return;
   waitingVideo=false;
   const box=$('surprise'),v=$('surpriseVideo'),msg=$('surpriseText');
-  msg.textContent='Video yükleniyor…';box.classList.add('words');
+  box.classList.remove('words','playing');msg.textContent='';
+  box.classList.add('blackout');
+  await new Promise(resolve=>setTimeout(resolve,1000));
+  if(!surpriseShown)return;
   try{
     await loadOriginal();
     if(!surpriseShown)return;
-    if(!matchMedia('(orientation: landscape)').matches){waitingVideo=true;msg.textContent='Telefonunu yan çevir';return}
-    // Browsers may require a user gesture for native fullscreen.
-    try{
-      const f=box.requestFullscreen||box.webkitRequestFullscreen;
-      if(f){const p=f.call(box);if(p&&p.catch)p.catch(()=>{})}
-    }catch(e){}
-    box.classList.remove('words');box.classList.add('playing');
-    v.muted=false;v.playsInline=true;
+    if(!matchMedia('(orientation: landscape)').matches){
+      waitingVideo=true;box.classList.remove('blackout');box.classList.add('words');
+      msg.textContent='Bir yere kaybolma\nTelefonunu yan çevir';return;
+    }
+    box.classList.remove('blackout','words');box.classList.add('playing');
+    v.controls=true;v.muted=false;v.playsInline=true;
     try{await v.play()}catch(e){v.muted=true;await v.play()}
+    const full=v.requestFullscreen||v.webkitRequestFullscreen;
+    if(full){try{const p=full.call(v);if(p&&p.catch)p.catch(()=>{})}catch(e){}}
   }catch(e){
-    msg.textContent='Video yüklenemedi. Bağlantını kontrol edip ekrana dokun.';
-    box.classList.add('words');waitingVideo=true;
+    box.classList.remove('blackout');box.classList.add('words');
+    msg.textContent='Video yüklenemedi. Yeniden denemek için dokun.';
+    waitingVideo=true;
   }
 }
 function checkVideoOrientation(){
@@ -363,20 +374,20 @@ function beginSurprise(){
   if(step!==7||surpriseShown)return;
   surpriseShown=true;
   const box=$('surprise');box.className='';
-  $('surpriseText').textContent='Telefonunu yan çevir';
+  $('surpriseText').textContent='Bir yere kaybolma\nTelefonunu yan çevir';
   if(master&&AC)master.gain.setTargetAtTime(0,AC.currentTime,.5);
   requestAnimationFrame(()=>box.classList.add('show'));
   surpriseTimers.push(setTimeout(()=>box.classList.add('words'),250));
   surpriseTimers.push(setTimeout(()=>{waitingVideo=true;checkVideoOrientation()},4000));
 }
-$('surprise').addEventListener('pointerdown',()=>{
+$('surprise').addEventListener('pointerdown',e=>{
   const v=$('surpriseVideo');
   if(waitingVideo)checkVideoOrientation();
-  if(!v.paused&&v.muted){v.muted=false;v.play().catch(()=>{})}
+  if(v.muted&&!v.paused)v.muted=false;
 });
 $('surpriseVideo').addEventListener('ended',()=>{
   $('closeVideo').classList.remove('hide');
-  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  if(document.fullscreenElement=== $('surpriseVideo'))document.exitFullscreen().catch(()=>{});
 });
 $('closeVideo').onclick=()=>{clearSurprise();reset()};
 function set(n){
