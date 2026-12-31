@@ -172,6 +172,7 @@ const TXT=[['Kalıp seç','Pastanın kalıbını seç, sonra başla'],
  ['','']];
 let shape='round',tiers=3,color='#ff3985',dripStyle='drip',kind='strawberry';
 let T=[],slots=[],candles=[],decor=[],conf=[],parts=[],balloons=[];
+let selectedCandle=null;
 let step=-1,build=0,frost=0,hold=false,blow=0,drag=null,dim=0,litCount=0,stepT=0,last=0;
 let stretch=1,S=1,OX=0,OY=0,AC,master,noiseBuf,muted=false,skip=false,fwT=0,ambT=0,ringT=0,bakeSfx=0;
 
@@ -456,6 +457,7 @@ $('surpriseVideo').addEventListener('ended',()=>{
 });
 $('closeVideo').onclick=()=>{clearSurprise();reset()};
 function set(n){
+  selectedCandle=null;
   step=n;stepT=performance.now();hold=false;blow=0;drag=null;litCount=0;
   document.body.classList.toggle('dark',n>=4&&n<=6);
   $('tools').innerHTML='';
@@ -544,19 +546,29 @@ addEventListener('pointerdown',e=>{
     decor.push({x:target.x,y:target.y,k:kind,t:performance.now(),rot:0});    sfx('tap');burst(p.x,p.y,CONF[Math.floor(Math.random()*CONF.length)],7);
   }
   if(step==4){
-    const c=candles.find(c=>c.slot<0&&Math.abs(c.x-p.x)<24&&p.y>c.y-64&&p.y<c.y+18);
-    if(c){drag={c,dy:c.y-p.y};sfx('tap')}
+    const c=candles.find(c=>c.slot<0&&Math.abs(c.rackX-p.x)<19&&p.y>c.rackY-54&&p.y<c.rackY+13);
+    if(c){selectedCandle=c;drag={c,dy:c.y-p.y,start:p,moved:false,id:e.pointerId};sfx('tap')}
+    else if(selectedCandle){placeCandle(selectedCandle,p);selectedCandle=null}
   }
 });
-addEventListener('pointermove',e=>{if(drag){const p=pos(e);drag.c.x=p.x;drag.c.y=p.y+drag.dy}});
-function up(){
-  hold=false;if(!drag)return;const c=drag.c;drag=null;  let best=-1,bd=45;
-  slots.forEach((o,i)=>{const d=Math.hypot(c.x-o.x,c.y-o.y);if(d<bd&&!candles.some(k=>k.slot==i)){bd=d;best=i}});
-  if(best<0){c.x=c.rackX;c.y=c.rackY;return}
+addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId){const p=pos(e);if(Math.hypot(p.x-drag.start.x,p.y-drag.start.y)>7)drag.moved=true;if(drag.moved){drag.c.x=p.x;drag.c.y=p.y+drag.dy}}});
+function placeCandle(c,p){
+  if(!c||c.slot>=0)return false;
+  let best=-1,bd=100;
+  slots.forEach((o,i)=>{const d=Math.hypot(p.x-o.x,p.y-o.y);if(d<bd&&!candles.some(k=>k.slot==i)){bd=d;best=i}});
+  if(best<0){c.x=c.rackX;c.y=c.rackY;return false}
   c.fromX=c.x;c.fromY=c.y;c.slot=best;c.x=slots[best].x;c.y=slots[best].y;c.drop=performance.now();sfx('place');
   parts.push({x:c.x,y:c.y,life:.5,max:.5,kind:'ring',c:'#fff6',s:8});
   burst(c.x,c.y-50,'#ffd166',6);
+  selectedCandle=null;
   if(candles.every(o=>o.slot>=0))setTimeout(()=>{if(step==4)set(5)},700);
+  return true;
+}
+function up(e){
+  hold=false;if(!drag||drag.id!==e.pointerId)return;
+  const d=drag;drag=null;
+  if(e.type==='pointercancel'){d.c.x=d.c.rackX;d.c.y=d.c.rackY;return}
+  if(d.moved){placeCandle(d.c,pos(e));selectedCandle=null}
 }
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('contextmenu',e=>e.preventDefault());
 
