@@ -57,6 +57,11 @@ html.rot body{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:10
 #surpriseVideo{width:100%;height:100%;object-fit:contain;background:#09080d;opacity:0;transition:opacity 1s}
 #surprise.playing #surpriseVideo{opacity:1}
 #videoActions{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+</style><style>
+html:fullscreen,html:-webkit-full-screen{width:100%;height:100%;background:#9fcbc0}
+html:fullscreen body,html:-webkit-full-screen body{width:100%;height:100%}
+html.expanded,html.expanded body{height:var(--screen-height,100dvh);width:100%;overflow:hidden}
+html.expanded body{position:fixed;inset:0}
 </style></head><body>
 <div id="top"><h2 id="title"></h2><div id="hint"></div></div>
 <button id="sound" title="Sesi aç/kapat">🔊</button>
@@ -797,21 +802,35 @@ function draw(now){
   ring(now);
   requestAnimationFrame(draw);
 }
-function updateFullscreen(){
-  const b=$('fullScreenGame');
-  b.classList.toggle('hide',step<0||!matchMedia('(orientation: landscape)').matches||!!document.fullscreenElement);
+function syncScreen(){
+  const h=window.visualViewport?visualViewport.height:window.innerHeight;
+  document.documentElement.style.setProperty('--screen-height',h+'px');
+  fit();
 }
-$('fullScreenGame').onclick=async()=>{
+let expanded=false;
+function updateFullscreen(){
+  const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  $('fullScreenGame').classList.toggle('hide',step<0||!matchMedia('(orientation: landscape)').matches||active||expanded);
+}
+function fitScreen(){
+  expanded=true;
+  document.documentElement.classList.add('expanded');
+  syncScreen();updateFullscreen();
+  window.scrollTo(0,0);
+}
+$('fullScreenGame').onclick=()=>{
+  const root=document.documentElement,fn=root.requestFullscreen||root.webkitRequestFullscreen;
+  if(!fn){fitScreen();return}
   try{
-    const root=document.documentElement;
-    const fn=root.requestFullscreen||root.webkitRequestFullscreen;
-    if(fn)await fn.call(root);
-    else alert('Bu tarayıcı tam ekranı desteklemiyor.');
-  }catch(e){alert('Bu tarayıcı tam ekrana izin vermedi.');}
-  updateFullscreen();setTimeout(fit,150);
+    const result=fn.call(root);
+    if(result&&result.catch)result.catch(fitScreen);
+  }catch(e){fitScreen()}
+  setTimeout(()=>{syncScreen();updateFullscreen()},200);
 };
-addEventListener('resize',updateFullscreen);
-addEventListener('orientationchange',()=>setTimeout(updateFullscreen,250));
-document.addEventListener('fullscreenchange',()=>{updateFullscreen();setTimeout(fit,100)});
+addEventListener('resize',()=>{syncScreen();updateFullscreen()});
+addEventListener('orientationchange',()=>{setTimeout(()=>{syncScreen();updateFullscreen()},250)});
+if(window.visualViewport)visualViewport.addEventListener('resize',syncScreen);
+document.addEventListener('fullscreenchange',()=>{expanded=false;document.documentElement.classList.remove('expanded');syncScreen();updateFullscreen()});
+document.addEventListener('webkitfullscreenchange',()=>{syncScreen();updateFullscreen()});
 buildTiers();fit();requestAnimationFrame(draw);
 </script></body></html>
