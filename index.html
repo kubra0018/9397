@@ -92,9 +92,20 @@ canvas{touch-action:none}
 #top{background:transparent;color:#4a2c2a;text-shadow:0 1px 0 #fff,0 2px 8px #ffffffb0}
 #top h2{font-family:Chewy,cursive;font-weight:400;letter-spacing:.015em}
 #hint{font-family:Nunito,system-ui,sans-serif;font-weight:900;opacity:1;color:#54343c}
+</style><style>
+#progressBadge{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:58px;height:58px;z-index:15;pointer-events:none;display:grid;place-items:center;border-radius:50%;background:#fff8ee;color:#492b35;box-shadow:0 2px 8px #47243745}
+#progressBadge svg{position:absolute;inset:3px;width:52px;height:52px;transform:rotate(-90deg)}
+#progressBadge .track{stroke:#e6d4d6}
+#progressBadge .bar{stroke:#b52c60;stroke-linecap:round;transition:stroke-dashoffset .08s linear}
+#progressBadge span{font:900 13px Nunito,system-ui,sans-serif}
+#top h2,#hint{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto;border-radius:12px;background:#fff8ee;color:#492b35;text-shadow:none;padding:3px 10px;box-shadow:0 2px 5px #492b3520}
+#top h2{font-family:Chewy,cursive}
+#hint{font-family:Nunito,system-ui,sans-serif}
+#surpriseText{background:#171019df;border-radius:18px;padding:16px 24px;color:#fff8ee;text-shadow:0 2px 5px #000}
 </style></head><body>
 <div id="top"><h2 id="title"></h2><div id="hint"></div></div>
 <button id="sound" title="Sesi aç/kapat">🔊</button>
+<div id="progressBadge" class="hide" role="progressbar" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 52 52" aria-hidden="true"><circle class="track" cx="26" cy="26" r="22" fill="none" stroke-width="5"/><circle class="bar" cx="26" cy="26" r="22" fill="none" stroke-width="5" stroke-dasharray="138.23" stroke-dashoffset="138.23"/></svg><span>0%</span></div>
 <div id="wrap"><canvas id="c"></canvas></div>
 <div id="tools"></div>
 <div id="celebrate" class="hide">
@@ -363,7 +374,7 @@ async function playOriginal(){
     if(!surpriseShown)return;
     if(!matchMedia('(orientation: landscape)').matches){
       waitingVideo=true;box.classList.remove('blackout');box.classList.add('words');
-      msg.textContent='Bir yere kaybolma\nTelefonunu yan çevir';return;
+      msg.textContent='Bir yere kaybolma';return;
     }
     box.classList.remove('blackout','words');box.classList.add('playing');
     v.controls=true;v.muted=false;v.playsInline=true;v.setAttribute('playsinline','');
@@ -382,11 +393,15 @@ function beginSurprise(){
   if(step!==7||surpriseShown)return;
   surpriseShown=true;
   const box=$('surprise');box.className='';
-  $('surpriseText').textContent='Bir yere kaybolma\nTelefonunu yan çevir';
+  $('surpriseText').textContent='Bir yere kaybolma';
   if(master&&AC)master.gain.setTargetAtTime(0,AC.currentTime,.5);
   requestAnimationFrame(()=>box.classList.add('show'));
   surpriseTimers.push(setTimeout(()=>box.classList.add('words'),250));
-  surpriseTimers.push(setTimeout(()=>{waitingVideo=true;checkVideoOrientation()},4000));
+  surpriseTimers.push(setTimeout(()=>{
+    if(!surpriseShown)return;
+    $('surpriseText').textContent='Telefonunu yatay çevir ve tam ekrana al';
+  },2200));
+  surpriseTimers.push(setTimeout(()=>{waitingVideo=true;checkVideoOrientation()},5200));
 }
 $('surprise').addEventListener('pointerdown',e=>{
   const v=$('surpriseVideo');
@@ -792,13 +807,14 @@ function pour(now){
   g.restore();
 }
 function ring(now){
-  if(!hold||!(step==1||step==2||step==6))return;
-  const p=step==1?build:step==2?frost:blow/3;
-  const icon=step==1?'🔥':step==2?'🎨':'💨';
-  g.save();g.lineWidth=9;g.lineCap='round';g.strokeStyle='rgba(74,44,42,.18)';
-  g.beginPath();g.arc(innerWidth<innerHeight?680:810,90,33,0,TAU);g.stroke();
-  g.strokeStyle='#e85d75';g.beginPath();g.arc(810,90,33,-Math.PI/2,-Math.PI/2+TAU*p);g.stroke();
-  g.font='28px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(icon,innerWidth<innerHeight?680:810,91);g.restore();
+  const badge=$('progressBadge'),visible=hold&&(step===1||step===2||step===6);
+  badge.classList.toggle('hide',!visible);
+  if(!visible)return;
+  const p=clamp(step===1?build:step===2?frost:blow/3,0,1);
+  const percent=Math.round(p*100);
+  badge.querySelector('.bar').style.strokeDashoffset=String(138.23*(1-p));
+  badge.querySelector('span').textContent=percent+'%';
+  badge.setAttribute('aria-valuenow',String(percent));
 }
 function drawParts(dt,now){
   for(let i=parts.length-1;i>=0;i--){
