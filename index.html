@@ -581,7 +581,7 @@ function plate(){
 }
 function drawTier(t,i,now){
   const p=clamp(build*tiers-i,0,1);if(p<=0)return;
-  const q=clamp(frost*tiers-(tiers-1-i),0,1),h=t.h*p,y=t.y-h,run=t.run,pts=t.pts;
+  const raw=clamp(frost*tiers-(tiers-1-i),0,1),q=raw*raw*(3-2*raw),h=t.h*p,y=t.y-h,run=t.run,pts=t.pts;
   el(450,y+h+2,t.r*.98,t.ry*.68,'rgba(70,40,25,.13)');
   trace(pts,450,y+h);g.fillStyle='#a96433';g.fill();
   const sidePath=()=>{g.beginPath();
@@ -601,7 +601,7 @@ function drawTier(t,i,now){
     g.save();g.fillStyle=color;g.beginPath();
     run.forEach((pt,k)=>{const a=k/Math.max(1,run.length-1);
       const w=Math.min(t.h-5,t.h*.78+(dripStyle=='flat'?0:25*Math.pow(Math.max(0,Math.sin(a*Math.PI*6+i*1.9)),6)));
-      const yy=y+pt.y+w*q;k?g.lineTo(450+pt.x,yy):g.moveTo(450+pt.x,yy)});
+      const yy=y+pt.y+w*clamp((q-.38)/.62,0,1);k?g.lineTo(450+pt.x,yy):g.moveTo(450+pt.x,yy)});
     for(let k=run.length-1;k>=0;k--){const pt=run[k];g.lineTo(450+pt.x,y+pt.y-2)}g.closePath();g.fill();g.clip();
     const sh=g.createLinearGradient(450-t.r,0,450+t.r,0);sh.addColorStop(0,'rgba(60,20,30,.28)');sh.addColorStop(.28,'rgba(255,255,255,.35)');sh.addColorStop(.6,'rgba(255,255,255,0)');sh.addColorStop(1,'rgba(60,20,30,.3)');
     g.fillStyle=sh;g.fillRect(450-t.r,y-t.ry,t.r*2,t.h+t.ry*2);
@@ -612,8 +612,8 @@ function drawTier(t,i,now){
       g.quadraticCurveTo(450+p.x-4,y+p.y+12,450+p.x-2,y+p.y+19*q);g.stroke();
     }
     g.restore();
-    trace(pts,450,y,q);g.fillStyle=color;g.fill();
-    g.save();trace(pts,450,y,q);g.clip();el(450-t.r*q*.25,y-t.ry*q*.3,t.r*q*.45,t.ry*q*.35,'rgba(255,255,255,.3)');g.restore();
+    const spread=clamp(q/.38,0,1);trace(pts,450,y,spread);g.fillStyle=color;g.fill();
+    g.save();trace(pts,450,y,clamp(q/.38,0,1));g.clip();el(450-t.r*q*.25,y-t.ry*q*.3,t.r*q*.45,t.ry*q*.35,'rgba(255,255,255,.3)');g.restore();
   }
   g.strokeStyle='rgba(255,255,255,.32)';g.lineWidth=2;g.beginPath();
   run.forEach((pt,k)=>k?g.lineTo(450+pt.x,y+pt.y):g.moveTo(450+pt.x,y+pt.y));g.stroke();
@@ -630,7 +630,7 @@ function rosette(x,y,r,c){
 }
 function icingBorders(t,i){
   if(frost<=0)return;
-  const q=clamp(frost*tiers-(tiers-1-i),0,1);if(q<.98)return;
+  const q=clamp(frost*tiers-(tiers-1-i),0,1);if(q<.82)return;g.save();g.globalAlpha*=clamp((q-.82)/.18,0,1);
   const y=t.y-t.h;
   for(let k=0;k<Math.round(t.r/12);k++){
     const a=.08+(Math.PI-.16)*k/Math.max(1,Math.round(t.r/12)-1);
@@ -638,6 +638,7 @@ function icingBorders(t,i){
     rosette(x,yy,Math.max(5,t.r*.048),color);
 
   }
+  g.restore();
 }
 function wedgePath(r,ry,h,a,b){
   g.beginPath();g.moveTo(0,0);
@@ -646,23 +647,25 @@ function wedgePath(r,ry,h,a,b){
   for(let k=24;k>=0;k--){const z=a+(b-a)*k/24;g.lineTo(r*Math.cos(z),ry*Math.sin(z)+h)}
   g.lineTo(0,h);g.closePath();
 }
+function cutInner(){return T.length>1?Math.min(.9,T[1].r/T[0].r):0}
 function cutBase(){
-  const t=T[0],y=t.y-t.h;
+  const t=T[0],y=t.y-t.h,inner=cutInner();
   g.save();g.beginPath();g.rect(0,0,W,H);
-  g.moveTo(450,y);
-  for(let k=0;k<=40;k++){const p=cutPoint(t,.22+1.12*k/40);g.lineTo(450+p.x,y+p.y)}
-  for(let k=40;k>=0;k--){const p=cutPoint(t,.22+1.12*k/40);g.lineTo(450+p.x,y+p.y+t.h)}
-  g.lineTo(450,y+t.h);g.closePath();g.clip('evenodd');
+  let p=cutPoint(t,.22);g.moveTo(450+p.x*inner,y+p.y*inner);
+  for(let k=0;k<=40;k++){p=cutPoint(t,.22+1.12*k/40);g.lineTo(450+p.x,y+p.y)}
+  for(let k=40;k>=0;k--){p=cutPoint(t,.22+1.12*k/40);g.lineTo(450+p.x,y+p.y+t.h)}
+  for(let k=0;k<=40;k++){p=cutPoint(t,.22+1.12*k/40);g.lineTo(450+p.x*inner,y+p.y*inner+t.h)}
+  g.closePath();g.clip('evenodd');
 }
 function slicePiece(x,y,r,ry,h,a,b,scale){
   g.save();g.translate(x,y);g.scale(scale,scale);
   el(r*.46,h+ry*.7,r*.48,ry*.38,'rgba(70,35,25,.17)');
   function face(z){
     const pt=cutPoint(T[0],z),ex=pt.x,ey=pt.y;
-    g.save();g.beginPath();g.moveTo(0,0);g.lineTo(ex,ey);g.lineTo(ex,ey+h);g.lineTo(0,h);g.closePath();g.clip();
+    g.save();g.beginPath();g.moveTo(ex*cutInner(),ey*cutInner());g.lineTo(ex,ey);g.lineTo(ex,ey+h);g.lineTo(ex*cutInner(),ey*cutInner()+h);g.closePath();g.clip();
     g.fillStyle='#e5a35f';g.fillRect(0,-ry,r+5,h+ry*2);
     for(const f of [.28,.65]){
-      g.strokeStyle=color;g.lineWidth=h*.14;g.beginPath();g.moveTo(0,h*f);g.lineTo(ex,ey+h*f);g.stroke();
+      g.strokeStyle=color;g.lineWidth=h*.14;g.beginPath();g.moveTo(ex*cutInner(),ey*cutInner()+h*f);g.lineTo(ex,ey+h*f);g.stroke();
       g.strokeStyle='#ffe5bb';g.lineWidth=2;g.stroke();
     }
     g.restore();
@@ -673,8 +676,8 @@ function slicePiece(x,y,r,ry,h,a,b,scale){
   for(let k=24;k>=0;k--){const z=a+(b-a)*k/24;g.lineTo(cutPoint(T[0],z).x,cutPoint(T[0],z).y+h)}g.closePath();
   g.fillStyle=color;g.fill();
   g.save();g.clip();g.fillStyle='rgba(65,20,40,.14)';g.fillRect(0,h*.7,r+5,h);g.restore();
-  g.beginPath();g.moveTo(0,0);
-  for(let k=0;k<=24;k++){const z=a+(b-a)*k/24;g.lineTo(cutPoint(T[0],z).x,cutPoint(T[0],z).y)}g.closePath();g.fillStyle=color;g.fill();
+  g.beginPath();let ip=cutPoint(T[0],a);g.moveTo(ip.x*cutInner(),ip.y*cutInner());
+  for(let k=0;k<=24;k++){const z=a+(b-a)*k/24;g.lineTo(cutPoint(T[0],z).x,cutPoint(T[0],z).y)}for(let k=24;k>=0;k--){const pt=cutPoint(T[0],a+(b-a)*k/24);g.lineTo(pt.x*cutInner(),pt.y*cutInner())}g.closePath();g.fillStyle=color;g.fill();
   for(let k=0;k<4;k++){const z=a+(b-a)*(k+.5)/4;rosette(r*.88*Math.cos(z),ry*.88*Math.sin(z),10,color)}
   rosette(r*.5*Math.cos((a+b)/2),ry*.5*Math.sin((a+b)/2)-3,13,'#fff0d8');
   g.restore();
@@ -696,11 +699,11 @@ function cutFaces(t){
   const y=t.y-t.h;
   for(const a of [1.34,.22]){
     const p=cutPoint(t,a),x=450+p.x,yy=y+p.y;
-    g.save();g.beginPath();g.moveTo(450,y);g.lineTo(x,yy);g.lineTo(x,yy+t.h);g.lineTo(450,y+t.h);g.closePath();g.clip();
+    g.save();g.beginPath();g.moveTo(450+p.x*cutInner(),y+p.y*cutInner());g.lineTo(x,yy);g.lineTo(x,yy+t.h);g.lineTo(450+p.x*cutInner(),y+p.y*cutInner()+t.h);g.closePath();g.clip();
     g.fillStyle='#e8ad6c';g.fillRect(440,y-t.ry-5,t.r+25,t.h+2*t.ry+15);
     for(const f of [.28,.64,.95]){
       g.strokeStyle=f>.9?color:'#fff0cf';g.lineWidth=f>.9?10:8;
-      g.beginPath();g.moveTo(450,y+t.h*f);g.lineTo(x,yy+t.h*f);g.stroke();
+      g.beginPath();g.moveTo(450+p.x*cutInner(),y+p.y*cutInner()+t.h*f);g.lineTo(x,yy+t.h*f);g.stroke();
       if(f<.9){g.strokeStyle=color;g.lineWidth=3;g.stroke()}
     }
     g.restore();
