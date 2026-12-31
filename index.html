@@ -174,7 +174,7 @@ let shape='round',tiers=3,color='#ff3985',dripStyle='drip',kind='strawberry';
 let T=[],slots=[],candles=[],decor=[],conf=[],parts=[],balloons=[];
 let step=-1,build=0,frost=0,hold=false,blow=0,drag=null,dim=0,litCount=0,stepT=0,last=0;
 let stretch=1,S=1,OX=0,OY=0,AC,master,noiseBuf,muted=false,skip=false,fwT=0,ambT=0,ringT=0,bakeSfx=0;
-let dimFrom=0,dimTarget=0,dimStart=0;
+
 const ptsCache=new Map();
 
 /* ---------- SES MOTORU ---------- */
@@ -472,7 +472,7 @@ function set(n){
 }
 function reset(){
   clearSurprise();
-  build=0;frost=0;decor=[];conf=[];parts=[];balloons=[];dim=0;dimFrom=0;dimTarget=0;dimStart=0;bakeSfx=0;
+  build=0;frost=0;decor=[];conf=[];parts=[];balloons=[];dim=0;bakeSfx=0;
   buildTiers();set(1);orient();
 }
 $('go').onclick=async()=>{
@@ -565,15 +565,15 @@ function star5(x,y,r1,r2,f,rot=-Math.PI/2){g.fillStyle=f;g.beginPath();for(let i
 function heart(x,y,s,f){g.fillStyle=f;g.beginPath();g.moveTo(x,y+s*.85);g.bezierCurveTo(x-s*1.3,y+s*.1,x-s*.95,y-s*.95,x,y-s*.35);g.bezierCurveTo(x+s*.95,y-s*.95,x+s*1.3,y+s*.1,x,y+s*.85);g.fill()}
 
 function background(now){
-  const blend=(a,b)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*dim)).join(',')})`;
+  const dark=document.body.classList.contains('dark');
   const gr=g.createRadialGradient(450+Math.sin(now/3200)*80,190,30,450,230,680);
-  gr.addColorStop(0,blend([232,249,243],[101,65,116]));
-  gr.addColorStop(1,blend([155,201,190],[23,15,37]));
+  if(dark){gr.addColorStop(0,'#654174');gr.addColorStop(1,'#170f25')}
+  else{gr.addColorStop(0,'#e8f9f3');gr.addColorStop(1,'#9bc9be')}
   g.fillStyle=gr;g.fillRect(-OX/S,-OY/(S*stretch),cv.width/S,cv.height/(S*stretch));
   for(let i=0;i<15;i++){
     const x=(i*137+now*.012*(1+i%3))%(W+180)-90;
     const y=50+((i*89)%350)+Math.sin(now/900+i)*14,r=16+(i%5)*10;
-    el(x,y,r,r,`rgba(255,${Math.round(255-40*dim)},${Math.round(255-85*dim)},${.22-.165*dim})`);
+    el(x,y,r,r,dark?'rgba(255,215,170,.055)':'rgba(255,255,255,.22)');
   }
   if(step==7){
     g.save();g.translate(450,205);g.rotate(now/16000);
@@ -996,10 +996,7 @@ function draw(now){
     sfx('firework');
   }
   ambient(now);
-  const target=(step==5||step==6)?1:0;
-  if(target!==dimTarget){dimFrom=dim;dimTarget=target;dimStart=now}
-  const du=clamp((now-dimStart)/(target?2500:1800),0,1);
-  dim=dimFrom+(dimTarget-dimFrom)*du*du*(3-2*du);
+  const target=(step==5||step==6)?1:0;dim+=(target-dim)*Math.min(1,dt*3.2);
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(S,0,0,S*stretch,OX,OY);
   background(now);
   if(step==7)drawBalloons(dt,now);
