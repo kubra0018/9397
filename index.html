@@ -711,17 +711,21 @@ function cutFaces(t){
     g.restore();
   }
 }
-function slicePiece(x,y,r,ry,h,a,b,scale){
-  const t=cutTier(),k=cutInner(),rot=-.58;
+function slicePiece(e,portrait){
+  const t=cutTier(),k=cutInner(),rot=-.58,sc=portrait ? .76 : .86;
+  const mix=(a,b)=>a+(b-a)*e;
+  const startX=290+(portrait?160:0),startY=394+(t.y-t.h-394)*.79+(portrait?-80:0);
+  const endX=610+(portrait?-260:0),endY=(portrait?337:328)+(portrait?25:0);
+  const lift=Math.sin(Math.PI*e)*38;
   const point=(z,m=1)=>{
     const p=cutPoint(t,z),u=p.x/t.r,v=p.y/t.ry;
     const xx=t.r*(u*Math.cos(rot)-v*Math.sin(rot))*m;
     const yy=t.ry*(u*Math.sin(rot)+v*Math.cos(rot))*m;
-    return {x:xx,y:yy*1.38+xx*.08};
+    return {x:mix(startX+p.x*m*.79,endX+xx*sc),y:mix(startY+p.y*m*.79,endY+(yy*1.38+xx*.08)*sc)-lift};
   };
   const arc=(a,b,m)=>Array.from({length:49},(_,i)=>point(a+(b-a)*i/48,m));
-  const outer=arc(a,b,1),inner=arc(b,a,k);
-  g.save();g.translate(x,y);g.scale(scale,scale);
+  const outer=arc(CUT_A,CUT_B,1),inner=arc(CUT_B,CUT_A,k),h=t.h*mix(.79,sc);
+  g.save();
   const wall=(line,base,crumb=false)=>{
     g.save();poly([...line,...line.slice().reverse().map(p=>({x:p.x,y:p.y+h}))]);
     g.fillStyle=base;g.fill();g.clip();
@@ -744,10 +748,11 @@ function slicePiece(x,y,r,ry,h,a,b,scale){
   if(k>0)wall(inner,'#dfa56c',true);
   wall([inner[0],outer[48]],'#dca066',true);
   poly([...outer,...inner]);
-  const glaze=g.createLinearGradient(0,-15,50,65);
-  glaze.addColorStop(0,'#fff3');glaze.addColorStop(.35,color);glaze.addColorStop(1,color);
+  const glaze=g.createLinearGradient(0,0,0,460);
+  glaze.addColorStop(0,'#fff3');glaze.addColorStop(.7,color);glaze.addColorStop(1,color);
   g.fillStyle=color;g.fill();g.fillStyle=glaze;g.fill();
-  for(let i=7;i<46;i+=10){const p=outer[i];rosette(p.x*.94,p.y*.94,7,color)}
+  g.globalAlpha*=clamp(e*3,0,1);
+  for(let i=7;i<46;i+=10){const p=outer[i];rosette(p.x,p.y,7,color)}
   g.restore();
 }
 function partyMug(now){
@@ -798,22 +803,21 @@ function partyMug(now){
   g.restore();
 }
 function partyCake(now){
-  const t=cutTier(),p=clamp((now-stepT-250)/1500,0,1),e=p*p*(3-2*p),portrait=innerHeight>innerWidth;
-  g.save();if(portrait)g.translate(160,-80);
-  g.save();g.translate(290,394);g.scale(.79,.79);g.translate(-450,-394);
-  plate();cutBase();drawTier(t,0,now);icingBorders(t,0);g.restore();cutFaces(t);
-  for(let i=1;i<T.length;i++){drawTier(T[i],i,now);icingBorders(T[i],i)}
-  decor.forEach(d=>topping(d,now));candles.forEach(c=>candle(c,candles.indexOf(c),now));
-  g.restore();g.restore();
+  const t=cutTier(),p=clamp((now-stepT-250)/2100,0,1),e=p*p*(3-2*p),portrait=innerHeight>innerWidth;
+  const cakeTransform=()=>{if(portrait)g.translate(160,-80);g.translate(290,394);g.scale(.79,.79);g.translate(-450,-394)};
+  g.save();cakeTransform();
+  plate();cutBase();drawTier(t,0,now);icingBorders(t,0);g.restore();cutFaces(t);g.restore();
   if(p>0){
     g.save();if(portrait)g.translate(-260,25);
-    g.save();g.globalAlpha=Math.min(1,p*5);
+    g.globalAlpha=clamp(p*3,0,1);
     el(710,421,159,29,'rgba(70,35,25,.15)');el(710,411,157,34,'#d4c6b8');
     el(710,405,157,34,'#fffaf2');el(710,405,139,26,'#f2e8db');el(710,403,137,24,'#fffdf9');g.restore();
-    const mix=(a,b)=>a+(b-a)*e,sy=394+(t.y-t.h-394)*.79;
-    slicePiece(mix(290,610),mix(sy,portrait?337:328),t.r,t.ry,t.h,CUT_A,CUT_B,mix(.79,portrait ? .76 : .86));
-    g.restore();
   }
+  if(p>0)slicePiece(e,portrait);
+  g.save();cakeTransform();
+  for(let i=1;i<T.length;i++){drawTier(T[i],i,now);icingBorders(T[i],i)}
+  decor.forEach(d=>topping(d,now));candles.forEach(c=>candle(c,candles.indexOf(c),now));
+  g.restore();
 }
 function cake(){for(let i=0;i<T.length;i++){drawTier(T[i],i,last);icingBorders(T[i],i)}}
 function topping(d,now){
