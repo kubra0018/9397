@@ -648,8 +648,8 @@ function wedgePath(r,ry,h,a,b){
   g.lineTo(0,h);g.closePath();
 }
 function cutTier(){return T[0]}
-function cutInner(){return T.length>1?T[1].r/T[0].r:0}
-const CUT_A=1.10,CUT_B=2.04;
+function cutInner(){return 0}
+const CUT_A=.48,CUT_B=1.22;
 function cutPoint(t,a){
   const dx=t.r*Math.cos(a),dy=t.ry*Math.sin(a);
   let best=Infinity;
@@ -682,14 +682,14 @@ function cutFaces(t){
   const y=t.y-t.h,k=cutInner();
   // The exposed curved wall sits behind the removed pieces.
   const inner=arcPoints(t,CUT_A,CUT_B,k);
-  g.save();g.translate(450,y);
+  if(k>0){g.save();g.translate(450,y);
   poly([...inner,...inner.slice().reverse().map(p=>({x:p.x,y:p.y+t.h}))]);
   g.fillStyle='#bd814a';g.fill();g.clip();
   for(const f of [.28,.64,.96]){
     g.beginPath();inner.forEach((p,i)=>i?g.lineTo(p.x,p.y+t.h*f):g.moveTo(p.x,p.y+t.h*f));
     g.strokeStyle=f>.9?color:'#ffe3b8';g.lineWidth=f>.9?8:6;g.stroke();
   }
-  g.restore();
+  g.restore();}
   for(const a of [CUT_A,CUT_B]){
     const p=cutPoint(t,a);
     g.save();g.translate(450,y);
@@ -704,24 +704,29 @@ function cutFaces(t){
   }
 }
 function slicePiece(x,y,r,ry,h,a,b,scale){
-  const t=cutTier(),k=cutInner(),turn=p=>({x:-p.x,y:-p.y});
-  const outer=arcPoints(t,a,b).map(turn),inner=arcPoints(t,b,a,k).map(turn);
+  const t=cutTier(),k=cutInner(),rot=-1.55;
+  const point=(z,m=1)=>{
+    const p=cutPoint(t,z),u=p.x/t.r,v=p.y/t.ry;
+    return {x:t.r*(u*Math.cos(rot)-v*Math.sin(rot))*m,y:t.ry*(u*Math.sin(rot)+v*Math.cos(rot))*m};
+  };
+  const arc=(a,b,m)=>Array.from({length:41},(_,i)=>point(a+(b-a)*i/40,m));
+  const outer=arc(a,b,1),inner=arc(b,a,k);
   g.save();g.translate(x,y);g.scale(scale,scale);
-  const wall=(line,fill)=>{
+  const wall=(line,base)=>{
     g.save();poly([...line,...line.slice().reverse().map(p=>({x:p.x,y:p.y+h}))]);
-    g.fillStyle=fill;g.fill();g.clip();
-    for(const f of [.28,.64,.96]){
+    g.fillStyle=base;g.fill();g.clip();
+    for(const f of [.27,.63,.94]){
       g.beginPath();line.forEach((p,i)=>i?g.lineTo(p.x,p.y+h*f):g.moveTo(p.x,p.y+h*f));
-      g.strokeStyle=f>.9?color:'#ffe4ba';g.lineWidth=f>.9?9:7;g.stroke();
+      g.strokeStyle=f>.9?color:'#ffe7c5';g.lineWidth=f>.9?9:8;g.stroke();
       if(f<.9){g.strokeStyle=color;g.lineWidth=2;g.stroke()}
     }g.restore();
   };
   wall(outer,color);
-  wall([inner[40],outer[0]],'#e8ad6c');
-  wall([inner[0],outer[40]],'#e8ad6c');
-  wall(inner,'#d59b5c');
+  if(k>0)wall(inner,'#dfa56c');
+  wall([inner[40],outer[0]],'#e5aa70');
+  wall([inner[0],outer[40]],'#d19860');
   poly([...outer,...inner]);g.fillStyle=color;g.fill();
-  for(let i=8;i<=32;i+=12){const p=outer[i];rosette(p.x*.94,p.y*.94,8,color)}
+  for(let i=7;i<38;i+=12){const p=outer[i];rosette(p.x*.93,p.y*.93,8,color)}
   g.restore();
 }
 function partyMug(now){
@@ -785,8 +790,7 @@ function partyCake(now){
     el(710,405,159,29,'rgba(70,35,25,.15)');el(710,395,157,34,'#d4c6b8');
     el(710,389,157,34,'#fffaf2');el(710,389,139,26,'#f2e8db');el(710,387,137,24,'#fffdf9');g.restore();
     const mix=(a,b)=>a+(b-a)*e,sy=394+(t.y-t.h-394)*.79;
-    slicePiece(mix(290,692),mix(sy,375),t.r,t.ry,t.h,CUT_A,Math.PI/2,mix(.79,.68));
-    slicePiece(mix(290,730),mix(sy,377),t.r,t.ry,t.h,Math.PI/2,CUT_B,mix(.79,.68));
+    slicePiece(mix(290,595),mix(sy,360),t.r,t.ry,t.h,CUT_A,CUT_B,mix(.79,.83));
     g.restore();
   }
 }
