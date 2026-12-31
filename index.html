@@ -454,7 +454,7 @@ function set(n){
   $('celebrate').classList.toggle('hide',n!=7);
   const h=$('title');h.textContent=TXT[n][0];h.style.animation='none';void h.offsetWidth;h.style.animation='';
   $('hint').textContent=TXT[n][1];
-  if(n!=7)sfx('step');
+  if(n!=7&&n!=1&&n!=2)sfx('step');
   if(n==0||n==2||n==3)drawTools();
   if(n==5){document.body.classList.add('dark');setTimeout(()=>{if(step==5)set(6)},3200)}
   if(n==7){
@@ -650,16 +650,15 @@ function cutBase(){
   const t=T[0],y=t.y-t.h;
   g.save();g.beginPath();g.rect(0,0,W,H);
   g.moveTo(450,y);
-  for(let k=0;k<=30;k++){const a=.22+1.12*k/30;g.lineTo(450+t.r*Math.cos(a),y+t.ry*Math.sin(a))}
-  g.lineTo(450+t.r*Math.cos(1.34),y+t.ry*Math.sin(1.34)+t.h);
-  for(let k=30;k>=0;k--){const a=.22+1.12*k/30;g.lineTo(450+t.r*Math.cos(a),y+t.ry*Math.sin(a)+t.h)}
+  for(let k=0;k<=40;k++){const p=cutPoint(t,.22+1.12*k/40);g.lineTo(450+p.x,y+p.y)}
+  for(let k=40;k>=0;k--){const p=cutPoint(t,.22+1.12*k/40);g.lineTo(450+p.x,y+p.y+t.h)}
   g.lineTo(450,y+t.h);g.closePath();g.clip('evenodd');
 }
 function slicePiece(x,y,r,ry,h,a,b,scale){
   g.save();g.translate(x,y);g.scale(scale,scale);
   el(r*.46,h+ry*.7,r*.48,ry*.38,'rgba(70,35,25,.17)');
   function face(z){
-    const ex=r*Math.cos(z),ey=ry*Math.sin(z);
+    const pt=cutPoint(T[0],z),ex=pt.x,ey=pt.y;
     g.save();g.beginPath();g.moveTo(0,0);g.lineTo(ex,ey);g.lineTo(ex,ey+h);g.lineTo(0,h);g.closePath();g.clip();
     g.fillStyle='#e5a35f';g.fillRect(0,-ry,r+5,h+ry*2);
     for(const f of [.28,.65]){
@@ -670,22 +669,35 @@ function slicePiece(x,y,r,ry,h,a,b,scale){
   }
   face(a);face(b);
   g.beginPath();
-  for(let k=0;k<=24;k++){const z=a+(b-a)*k/24;const xx=r*Math.cos(z),yy=ry*Math.sin(z);k?g.lineTo(xx,yy):g.moveTo(xx,yy)}
-  for(let k=24;k>=0;k--){const z=a+(b-a)*k/24;g.lineTo(r*Math.cos(z),ry*Math.sin(z)+h)}g.closePath();
+  for(let k=0;k<=24;k++){const z=a+(b-a)*k/24;const xx=cutPoint(T[0],z).x,yy=cutPoint(T[0],z).y;k?g.lineTo(xx,yy):g.moveTo(xx,yy)}
+  for(let k=24;k>=0;k--){const z=a+(b-a)*k/24;g.lineTo(cutPoint(T[0],z).x,cutPoint(T[0],z).y+h)}g.closePath();
   g.fillStyle=color;g.fill();
   g.save();g.clip();g.fillStyle='rgba(65,20,40,.14)';g.fillRect(0,h*.7,r+5,h);g.restore();
   g.beginPath();g.moveTo(0,0);
-  for(let k=0;k<=24;k++){const z=a+(b-a)*k/24;g.lineTo(r*Math.cos(z),ry*Math.sin(z))}g.closePath();g.fillStyle=color;g.fill();
+  for(let k=0;k<=24;k++){const z=a+(b-a)*k/24;g.lineTo(cutPoint(T[0],z).x,cutPoint(T[0],z).y)}g.closePath();g.fillStyle=color;g.fill();
   for(let k=0;k<4;k++){const z=a+(b-a)*(k+.5)/4;rosette(r*.88*Math.cos(z),ry*.88*Math.sin(z),10,color)}
   rosette(r*.5*Math.cos((a+b)/2),ry*.5*Math.sin((a+b)/2)-3,13,'#fff0d8');
   g.restore();
 }
+function cutPoint(t,a){
+  const dx=t.r*Math.cos(a),dy=t.ry*Math.sin(a);
+  let best=Infinity;
+  const pts=t.pts;
+  for(let i=0;i<pts.length;i++){
+    const p=pts[i],q=pts[(i+1)%pts.length],ex=q.x-p.x,ey=q.y-p.y;
+    const den=dx*ey-dy*ex;if(Math.abs(den)<1e-8)continue;
+    const k=(p.x*ey-p.y*ex)/den,u=(p.x*dy-p.y*dx)/den;
+    if(k>0&&u>=0&&u<=1)best=Math.min(best,k);
+  }
+  if(!Number.isFinite(best))best=1;
+  return {x:dx*best,y:dy*best};
+}
 function cutFaces(t){
   const y=t.y-t.h;
   for(const a of [1.34,.22]){
-    const x=450+t.r*Math.cos(a),yy=y+t.ry*Math.sin(a);
+    const p=cutPoint(t,a),x=450+p.x,yy=y+p.y;
     g.save();g.beginPath();g.moveTo(450,y);g.lineTo(x,yy);g.lineTo(x,yy+t.h);g.lineTo(450,y+t.h);g.closePath();g.clip();
-    g.fillStyle='#e8ad6c';g.fillRect(440,y-5,t.r+20,t.h+t.ry+15);
+    g.fillStyle='#e8ad6c';g.fillRect(440,y-t.ry-5,t.r+25,t.h+2*t.ry+15);
     for(const f of [.28,.64,.95]){
       g.strokeStyle=f>.9?color:'#fff0cf';g.lineWidth=f>.9?10:8;
       g.beginPath();g.moveTo(450,y+t.h*f);g.lineTo(x,yy+t.h*f);g.stroke();
@@ -914,7 +926,7 @@ function draw(now){
     build=Math.min(1,build+dt/3);
     if(Math.random()<dt*16)parts.push({x:360+Math.random()*180,y:310,vx:(Math.random()-.5)*18,vy:-30-Math.random()*25,g:0,life:1.2,max:1.2,kind:'steam',s:5+Math.random()*5});
 
-    if(build==1){soundScale=.35;sfx('ding');chime(.15);soundScale=1;set(2)}
+    if(build==1){set(2)}
   }
   if(hold&&step==2){
     frost=Math.min(1,frost+dt/2.5);
