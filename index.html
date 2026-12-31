@@ -534,7 +534,7 @@ function up(){
   hold=false;if(!drag)return;const c=drag.c;drag=null;  let best=-1,bd=45;
   slots.forEach((o,i)=>{const d=Math.hypot(c.x-o.x,c.y-o.y);if(d<bd&&!candles.some(k=>k.slot==i)){bd=d;best=i}});
   if(best<0){c.x=c.rackX;c.y=c.rackY;return}
-  c.slot=best;c.x=slots[best].x;c.y=slots[best].y;c.drop=performance.now();sfx('place');
+  c.fromX=c.x;c.fromY=c.y;c.slot=best;c.x=slots[best].x;c.y=slots[best].y;c.drop=performance.now();sfx('place');
   parts.push({x:c.x,y:c.y,life:.5,max:.5,kind:'ring',c:'#fff6',s:8});
   burst(c.x,c.y-50,'#ffd166',6);
   if(candles.every(o=>o.slot>=0))setTimeout(()=>{if(step==4)set(5)},700);
@@ -801,8 +801,11 @@ function candleBowl(front=false){
   el(450,424,53,8,'#91516b');
 }
 function candle(c,i,now){
-  const b=drag&&drag.c===c?12:0;
-  const sc=c.slot<0?.82:1,sink=c.slot<0?0:12,x=c.x,y=c.y-b+sink;
+  const targetLift=drag&&drag.c===c?18:0;
+  c.lift=(c.lift||0)+(targetLift-(c.lift||0))*.2;
+  const b=c.lift;
+  const settle=c.drop?clamp((now-c.drop)/260,0,1):1,ease=1-Math.pow(1-settle,3);
+  const sc=c.slot<0?.82:1,sink=c.slot<0?0:12,x=c.fromX==null?c.x:c.fromX+(c.x-c.fromX)*ease,y=(c.fromY==null?c.y:c.fromY+(c.y-c.fromY)*ease)-b+sink;
   if(sink)el(c.x,c.y,9,4,'rgba(60,25,20,.35)');
   g.save();if(sink){g.beginPath();g.rect(x-20,c.y-b-100,40,100);g.clip()}g.translate(x,y);g.scale(sc,sc);
   if(!sink)el(0,2,9,4,'rgba(50,25,20,.25)');
