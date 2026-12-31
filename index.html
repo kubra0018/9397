@@ -437,13 +437,13 @@ function beginSurprise(){
   const box=$('surprise');box.className='';
   $('surpriseText').textContent='Bir yere kaybolma';
   requestAnimationFrame(()=>box.classList.add('show'));
-  surpriseTimers.push(setTimeout(()=>box.classList.add('words'),250));
+  surpriseTimers.push(setTimeout(()=>{if(surpriseShown)box.classList.add('words')},3000));
   surpriseTimers.push(setTimeout(()=>{
     if(!surpriseShown)return;
     const msg=$('surpriseText');msg.classList.add('switching');
     surpriseTimers.push(setTimeout(()=>{if(!surpriseShown)return;msg.textContent='Ekranı yatay hâle getir ve tam ekrana al';box.classList.add('rotateHint');msg.classList.remove('switching')},450));
-  },2200));
-  surpriseTimers.push(setTimeout(()=>{waitingVideo=true;checkVideoOrientation()},5200));
+  },5600));
+  surpriseTimers.push(setTimeout(()=>{waitingVideo=true;checkVideoOrientation()},8600));
 }
 $('surprise').addEventListener('pointerdown',e=>{
   const v=$('surpriseVideo');
@@ -464,7 +464,7 @@ function set(n){
   $('hint').textContent=TXT[n][1];
   if(n!=7&&n!=1&&n!=2)sfx('step');
   if(n==0||n==2||n==3)drawTools();
-  if(n==5){document.body.classList.add('dark');setTimeout(()=>{if(step==5)set(6)},3200)}
+  if(n==5){setTimeout(()=>{if(step==5)set(6)},3200)}
   if(n==7){
     document.body.classList.remove('dark');cannons();makeBalloons();soundScale=.45;chime(.05);soundScale=1;startBirthdayLoop();surpriseTimers.push(setTimeout(beginSurprise,4000));
   }
@@ -996,7 +996,7 @@ function draw(now){
     sfx('firework');
   }
   ambient(now);
-  const target=(step==5||step==6)?1:0;dim+=(target-dim)*Math.min(1,dt*3.2);
+  dim=0;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(S,0,0,S*stretch,OX,OY);
   background(now);
   if(step==7)drawBalloons(dt,now);
