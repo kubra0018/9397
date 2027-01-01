@@ -128,7 +128,16 @@ canvas{touch-action:none}
 #surprise.blackout::before{opacity:1}
 #surpriseText{transition:opacity 1.2s ease-in-out!important}
 #top,#hint,#title{transition:color 2s ease-in-out,background-color 2s ease-in-out}
-</style></head><body>
+</style><style>
+#temporaryNotice{position:fixed;inset:0;z-index:99999;background:#000;color:#eee;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif}
+#temporaryNotice .noticeContent{max-width:540px}
+#temporaryNotice h1{font:700 clamp(25px,6vw,42px) system-ui,sans-serif;color:#fff;margin:0 0 18px;animation:none}
+#temporaryNotice p{font-size:clamp(16px,4vw,21px);line-height:1.55;margin:0 0 24px}
+#temporaryNotice small{color:#999;font:13px ui-monospace,monospace;line-height:1.7}
+</style></head><body><div id="temporaryNotice" role="status"><div class="noticeContent"><h1>Şu anda site kullanılamıyor</h1><p>Lütfen sorununuzu ait olduğunuz kişiye sesli mesaj olarak belirtiniz.</p><small id="noticeCode">Hata kodu: SYS-000</small></div></div>
+<script>
+(function(){const codes=['SYS','NET','ERR','WEB'];const code=()=>String(Math.floor(100+Math.random()*900));document.getElementById('noticeCode').textContent='Hata kodu: '+codes[Math.floor(Math.random()*codes.length)]+'-'+code()+' / '+code()})()
+</script>
 <div id="top"><h2 id="title"></h2><div id="hint"></div></div>
 <button id="sound" title="Sesi aç/kapat">🔊</button>
 <div id="progressBadge" class="hide" role="progressbar" aria-label="İlerleme"><svg viewBox="0 0 52 52" aria-hidden="true"><circle class="track" cx="26" cy="26" r="22" fill="none" stroke-width="5"/><circle class="bar" cx="26" cy="26" r="22" fill="none" stroke-width="5" stroke-dasharray="138.23" stroke-dashoffset="138.23"/></svg></div>
